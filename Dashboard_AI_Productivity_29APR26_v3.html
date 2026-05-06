@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard สรุปแบบประเมินความพึงพอใจ — AI for Productivity (29 เม.ย. 2569)</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Prompt', sans-serif;
+  background: linear-gradient(135deg, #f5f7fb 0%, #e8eef7 100%);
+  color: #1B3472;
+  min-height: 100vh;
+  padding: 24px 32px;
+}
+.header {
+  background: linear-gradient(135deg, #1B3472 0%, #2AB5A0 100%);
+  color: white;
+  padding: 32px 40px;
+  border-radius: 16px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 20px rgba(27, 52, 114, 0.15);
+}
+.header h1 { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+.header .subtitle { font-size: 15px; opacity: 0.92; font-weight: 300; }
+.header .meta {
+  display: flex; gap: 24px; margin-top: 16px;
+  flex-wrap: wrap; font-size: 14px;
+}
+.header .meta span { background: rgba(255,255,255,0.18); padding: 6px 14px; border-radius: 20px; }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.kpi-card {
+  background: white;
+  padding: 20px 24px;
+  border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(27,52,114,0.06);
+  border-left: 4px solid #2AB5A0;
+  transition: transform 0.2s;
+}
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-card.purple { border-left-color: #6B3FA0; }
+.kpi-card.gold { border-left-color: #F5A623; }
+.kpi-card.navy { border-left-color: #1B3472; }
+.kpi-card .label { font-size: 12px; color: #64748b; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-card .value { font-size: 32px; font-weight: 700; color: #1B3472; margin-top: 4px; line-height: 1.1; }
+.kpi-card .value small { font-size: 16px; font-weight: 500; color: #64748b; }
+.kpi-card .sub { font-size: 13px; color: #64748b; margin-top: 4px; }
+.section-title {
+  font-size: 20px; font-weight: 600; color: #1B3472;
+  margin: 32px 0 16px; padding-left: 12px;
+  border-left: 4px solid #2AB5A0;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+@media (max-width: 1024px) {
+  .grid-2, .grid-3, .grid-2-1 { grid-template-columns: 1fr; }
+}
+.card {
+  background: white;
+  padding: 24px;
+  border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(27,52,114,0.06);
+  margin-bottom: 20px;
+}
+.card h3 {
+  font-size: 16px; font-weight: 600; color: #1B3472;
+  margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+.card h3 .pill {
+  background: #e8f7f4; color: #2AB5A0;
+  font-size: 12px; padding: 4px 10px; border-radius: 12px; font-weight: 500;
+  white-space: nowrap;
+}
+.chart-wrap { position: relative; height: 280px; }
+.chart-wrap.tall { height: 400px; }
+.chart-wrap.short { height: 220px; }
+.chart-wrap.xtall { height: 460px; }
+
+.bar-list { display: flex; flex-direction: column; gap: 10px; }
+.bar-item { display: flex; align-items: center; gap: 12px; }
+.bar-item .name { flex: 0 0 200px; font-size: 13px; color: #334155; line-height: 1.3; }
+.bar-item .bar-bg { flex: 1; background: #f1f5f9; height: 26px; border-radius: 6px; overflow: hidden; position: relative; }
+.bar-item .bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2AB5A0 0%, #1B3472 100%);
+  border-radius: 6px;
+  display: flex; align-items: center; padding-left: 10px;
+  color: white; font-size: 12px; font-weight: 500;
+  transition: width 0.6s ease;
+}
+.bar-item .count { flex: 0 0 50px; font-size: 13px; font-weight: 600; color: #1B3472; text-align: right; }
+@media (max-width: 600px) {
+  .bar-item .name { flex: 0 0 130px; font-size: 12px; }
+}
+
+.module-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.module-table th { background: #f8fafc; padding: 10px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 13px; border-bottom: 2px solid #e2e8f0; }
+.module-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.module-table .score-pill {
+  display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 12px;
+  background: #e8f7f4; color: #2AB5A0; font-weight: 500;
+}
+.module-table .score-pill.warn { background: #fff4e6; color: #b97809; }
+.module-table .score-pill.top { background: #1B3472; color: white; }
+
+.comments-list { max-height: 360px; overflow-y: auto; padding-right: 8px; }
+.comments-list::-webkit-scrollbar { width: 6px; }
+.comments-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+.comment-item {
+  background: #f8fafc;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #334155;
+  border-left: 3px solid #2AB5A0;
+}
+.comment-item.warn { border-left-color: #F5A623; }
+
+.footer {
+  text-align: center; color: #64748b; font-size: 12px;
+  margin-top: 32px; padding-top: 16px; border-top: 1px solid #e2e8f0;
+}
+
+.highlight-box {
+  background: linear-gradient(135deg, #fff8e6 0%, #fef3d3 100%);
+  border-left: 4px solid #F5A623;
+  padding: 16px 20px; border-radius: 10px; margin-bottom: 16px;
+}
+.highlight-box .title { font-weight: 600; color: #92400e; margin-bottom: 8px; font-size: 15px; }
+.highlight-box .text { color: #78350f; font-size: 14px; line-height: 1.7; }
+.highlight-box.green {
+  background: linear-gradient(135deg, #e8f7f4 0%, #d4f0eb 100%);
+  border-left-color: #2AB5A0;
+}
+.highlight-box.green .title { color: #115e59; }
+.highlight-box.green .text { color: #134e4a; }
+.highlight-box.purple {
+  background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+  border-left-color: #6B3FA0;
+}
+.highlight-box.purple .title { color: #581c87; }
+.highlight-box.purple .text { color: #4c1d95; }
+
+.legend-note {
+  font-size: 12px; color: #64748b; margin-top: 8px;
+  font-style: italic;
+}
+
+@media print {
+  body { background: white; padding: 0; }
+  .header { box-shadow: none; }
+  .card { box-shadow: none; border: 1px solid #e2e8f0; page-break-inside: avoid; }
+  .section-title { page-break-after: avoid; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 Dashboard สรุปแบบประเมินความพึงพอใจ</h1>
+  <div class="subtitle">งานสัมมนา "AI for Productivity" — สภาหอการค้าไทย × Innovate AI</div>
+  <div class="meta">
+    <span>📅 จัดงาน 29 เมษายน 2569</span>
+    <span>⏰ 08:30 – 16:00 น.</span>
+    <span>🎯 รูปแบบ Hybrid (Onsite + Online)</span>
+    <span>👥 ผู้ตอบแบบประเมิน 162 ท่าน</span>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card navy">
+    <div class="label">ผู้ตอบแบบประเมินทั้งหมด</div>
+    <div class="value" id="kpi-total"></div>
+    <div class="sub">formVersion v3 · ตอบครบทั้งหมด</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">คะแนนภาพรวมเฉลี่ย</div>
+    <div class="value"><span id="kpi-overall"></span><small> / 5</small></div>
+    <div class="sub" id="kpi-overall-sub"></div>
+  </div>
+  <div class="kpi-card gold">
+    <div class="label">% ความพึงพอใจ (4–5 ดาว)</div>
+    <div class="value"><span id="kpi-satisfied"></span><small>%</small></div>
+    <div class="sub">รวม "มาก" + "มากที่สุด"</div>
+  </div>
+  <div class="kpi-card purple">
+    <div class="label">สนใจติดตามต่อ</div>
+    <div class="value" id="kpi-followup"></div>
+    <div class="sub" id="kpi-followup-sub"></div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Online</div>
+    <div class="value" id="kpi-online"></div>
+    <div class="sub" id="kpi-online-sub"></div>
+  </div>
+  <div class="kpi-card gold">
+    <div class="label">Onsite</div>
+    <div class="value" id="kpi-onsite"></div>
+    <div class="sub" id="kpi-onsite-sub"></div>
+  </div>
+</div>
+
+<!-- Section 1 -->
+<div class="section-title">1️⃣ ภาพรวม ผู้เข้าร่วม &amp; คะแนนรวม</div>
+<div class="grid-3">
+  <div class="card">
+    <h3>การกระจายคะแนนภาพรวม <span class="pill">rateOverall</span></h3>
+    <div class="chart-wrap"><canvas id="chartOverallDist"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>รูปแบบการเข้าร่วม</h3>
+    <div class="chart-wrap"><canvas id="chartAttend"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>ระยะเวลาที่อยากให้จัดในครั้งต่อไป</h3>
+    <div class="chart-wrap"><canvas id="chartDuration"></canvas></div>
+  </div>
+</div>
+
+<!-- Section 2 -->
+<div class="section-title">2️⃣ คะแนนเฉลี่ยรายช่วงการอบรม (11 หัวข้อ)</div>
+<div class="grid-2-1">
+  <div class="card">
+    <h3>คะแนนเฉลี่ยรายช่วง <span class="pill">เรียงสูง → ต่ำ</span></h3>
+    <div class="chart-wrap xtall"><canvas id="chartModules"></canvas></div>
+    <div class="legend-note">🟦 Navy = คะแนน ≥ 4.5 (ดีเยี่ยม) · 🟩 Teal = 4.3–4.49 (ดี) · 🟧 Gold = &lt; 4.3 (ต้องพัฒนา)</div>
+  </div>
+  <div class="card">
+    <h3>ตารางสรุป (พร้อม n)</h3>
+    <table class="module-table" id="moduleTable"></table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>คะแนนความสนใจนำไปใช้ — 10 AI Tools (ช่วง 1B) <span class="pill">rateProd1–10</span></h3>
+  <div class="chart-wrap tall"><canvas id="chartProducts"></canvas></div>
+  <div class="legend-note">📌 ผู้เข้าร่วมประเมินรายตัว 1–5 (1 = สนใจน้อยที่สุด, 5 = สนใจมากที่สุด)</div>
+</div>
+
+<!-- Section 3 -->
+<div class="section-title">3️⃣ TrickShot ที่ชื่นชอบ &amp; หัวข้อที่จะนำไปประยุกต์ใช้</div>
+<div class="grid-2">
+  <div class="card">
+    <h3>TrickShot Favorites <span class="pill">เลือกได้หลายข้อ</span></h3>
+    <div class="bar-list" id="trickList"></div>
+  </div>
+  <div class="card">
+    <h3>หัวข้อที่จะนำไปใช้งานจริง <span class="pill">applyTopics</span></h3>
+    <div class="bar-list" id="applyList"></div>
+  </div>
+</div>
+
+<!-- Section 4 -->
+<div class="section-title">4️⃣ ความต้องการสำหรับงานครั้งต่อไป</div>
+<div class="grid-3">
+  <div class="card">
+    <h3>รูปแบบ Hands-on ที่ต้องการ</h3>
+    <div class="chart-wrap"><canvas id="chartHandsOn"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>สถานที่ที่อยากให้จัด <span class="pill">หลายตัวเลือก</span></h3>
+    <div class="chart-wrap"><canvas id="chartVenue"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>ช่องทางติดต่อกลับ <span class="pill">หลายตัวเลือก</span></h3>
+    <div class="chart-wrap"><canvas id="chartContact"></canvas></div>
+  </div>
+</div>
+
+<!-- Section 5 -->
+<div class="section-title">5️⃣ ความสนใจ Follow-up ต่อยอด</div>
+<div class="grid-2">
+  <div class="card">
+    <h3>ประเภทบริการที่สนใจ <span class="pill">หลายตัวเลือก</span></h3>
+    <div class="bar-list" id="interestList"></div>
+  </div>
+  <div class="card">
+    <h3>หัวข้อที่อยากเรียนต่อ <span class="pill">nextTopics — เปิดกว้าง</span></h3>
+    <div class="comments-list" id="nextTopicsList"></div>
+  </div>
+</div>
+
+<!-- Section 6 -->
+<div class="section-title">6️⃣ Voice of Participant — เสียงสะท้อนจากผู้เข้าร่วม</div>
+<div class="grid-2">
+  <div class="card">
+    <h3>คอมเมนต์ภาพรวม <span class="pill">overall</span></h3>
+    <div class="comments-list" id="overallCommentsList"></div>
+  </div>
+  <div class="card">
+    <h3>คอมเมนต์ต่อช่วง 1B (10 AI Tools) <span class="pill">productComment</span></h3>
+    <div class="comments-list" id="productCommentsList"></div>
+  </div>
+</div>
+
+<!-- Section 7 -->
+<div class="section-title">7️⃣ Key Insights สำหรับผู้บริหาร</div>
+<div class="card">
+  <div id="insightsBox"></div>
+</div>
+
+<div class="footer">
+  © Innovate AI Co., Ltd. — Dashboard generated for ONE 7AI / Thai Chamber of Commerce event 29 APR 2569<br>
+  Data source: แบบประเมินความพึงพอใจ_AI_Productivity_Responses_29APR26.xlsx (162 records · formVersion v3)
+</div>
+
+<script>
+const DATA = {"kpi":{"total":162,"onsite":15,"online":147,"overall_mean":4.52,"satisfied_pct":94.4,"followup":147},"rate_dist":{"2":1,"3":8,"4":59,"5":93},"modules":[{"name":"1A · AI Product Landscape","mean":4.52,"count":161,"col":"rateLandscape"},{"name":"1B · AI Business Share Case (10 ตัว)","mean":4.5,"count":162,"col":"rateBusiness"},{"name":"2 · Prompt Engineering + เลขา AI","mean":4.48,"count":160,"col":"rateM2"},{"name":"3 · AI วิเคราะห์ Excel 6 มิติ","mean":4.48,"count":159,"col":"rateM3"},{"name":"4 · NotebookLM + สไลด์นำเสนอ","mean":4.62,"count":160,"col":"rateM4"},{"name":"5 · AI สื่อโฆษณา + คอนเทนต์","mean":4.58,"count":159,"col":"rateM5"},{"name":"6 · AI งานธุรการ (OCR/คู่แข่ง/Meta)","mean":4.34,"count":153,"col":"rateM6"},{"name":"7 · Cowork + Google Workspace AI","mean":4.36,"count":150,"col":"rateM7"},{"name":"พิเศษ · Router AI / Bloxanaut","mean":4.23,"count":140,"col":"rateBloxanaut"},{"name":"พิเศษ · HR Screening","mean":4.22,"count":128,"col":"rateHR"},{"name":"ความเชื่อมั่นจะนำไปใช้จริง","mean":4.37,"count":158,"col":"rateApply"}],"products":[{"name":"1. AI Sales Process","mean":4.44,"count":160},{"name":"2. AI Copilot & KM","mean":4.42,"count":160},{"name":"3. AI Sentiment Analysis","mean":4.41,"count":160},{"name":"4. AI Sales Report","mean":4.47,"count":160},{"name":"5. AI CRM On-site & VOC","mean":4.35,"count":158},{"name":"6. AI Sales Flow Management","mean":4.41,"count":160},{"name":"7. AI Document Transfer","mean":4.44,"count":160},{"name":"8. AI Affiliate","mean":4.28,"count":159},{"name":"9. AI To-Do List","mean":4.48,"count":160},{"name":"10. AI Computer Vision","mean":4.39,"count":159}],"trickFavs":[{"name":"TS1 — Salepage จาก NotebookLM → Lovable","count":109},{"name":"TS2 — Infographic ด้วย Gemini Gems","count":97},{"name":"TS6 — Google Mixboard นำเสนอสินค้า","count":66},{"name":"TS4 — Google Trends วิเคราะห์เทรนด์ตลาด","count":63},{"name":"TS3 — วิเคราะห์โฆษณา Facebook","count":60},{"name":"TS5 — Block Code (Gemini) คัดลอกข้อความไม่เพี้ยน","count":54},{"name":"TS7 — Gemma 4 คืออะไร","count":36}],"applyTopics":[{"name":"NotebookLM + นำเสนอ","count":123},{"name":"วิเคราะห์ Excel","count":110},{"name":"คอนเทนต์ / โฆษณา","count":93},{"name":"Prompt + เลขา AI","count":80},{"name":"OCR / สแกนบิล","count":61},{"name":"Google Workspace AI","count":60},{"name":"Claude Cowork","count":57},{"name":"เช็คคู่แข่ง / Meta AI","count":43},{"name":"ขอนำกลับไปทบทวนก่อน","count":37},{"name":"TrickShot","count":30},{"name":"HR Screening","count":28},{"name":"Bloxanaut","count":25}],"nextDuration":[{"name":"1 วัน","count":69},{"name":"2 วัน","count":46},{"name":"หลายครั้ง สั้น ๆ","count":22},{"name":"ครึ่งวัน","count":19},{"name":"ไม่ระบุ","count":5},{"name":"อื่น ๆ","count":1}],"nextHandsOn":[{"name":"Workshop ตามขั้นตอน","count":93},{"name":"Workshop เชิงลึก","count":39},{"name":"ฟัง / สาธิต","count":17},{"name":"ไม่ระบุ","count":8},{"name":"Coaching 1-on-1","count":5}],"nextVenue":[{"name":"Online ผ่าน Zoom","count":140},{"name":"หอการค้าไทย","count":39},{"name":"โรงแรม","count":27},{"name":"ในองค์กรของผู้เข้าอบรม","count":14},{"name":"Co-working space","count":11},{"name":"อื่น ๆ","count":2}],"interest":[{"name":"การพัฒนา AI Product ภายในองค์กร","count":92},{"name":"หลักสูตร AI In-house สำหรับองค์กร","count":73},{"name":"หลักสูตรเฉพาะแผนก (HR/MK/Fin/Sales/Ops)","count":68},{"name":"รับข่าวสาร / บทความ / กรณีศึกษา AI","count":59},{"name":"การตรวจสอบและวางแผน AI Roadmap","count":51},{"name":"Workshop เชิงลึก / Coaching 1-on-1","count":46},{"name":"ที่ปรึกษาโครงการ AI ที่กำลังดำเนินอยู่","count":42},{"name":"ยังไม่สนใจในตอนนี้","count":11}],"contactCh":[{"name":"อีเมล","count":130},{"name":"LINE","count":41},{"name":"โทรศัพท์","count":26},{"name":"ไม่สะดวกติดต่อในตอนนี้","count":16}],"overall_comments":["ดีมากครับ","VDO ดูย้อนหลังและจัดอบรมแบบนี้เพิ่ม","ทีมงานให้แบบเต็มๆ อยากขอบคุณ","อยากวิดีโอทั้งหมดและสไลด์","ขอสไลด์การสอน และวิดีโอการสอนทั้งหมดในวันนี้","การอบรมน่าจะแยกเป็นการใช้ ai แต่ละตัวอย่างละเอียด การอบรมอาจจะใช้เวลามากกว่านี้ \nเพราะอบรมวันนี้ เวลาน้อยไปค่ะ อาจจะทำให้เนื้อหาบางส่วนรวบรัดเกินไป","เวลาน้อนไปหน่อย และแต่ละคนไปไม่พร้อมกัน","เนื้อหาดี แต่เวลาอาจจะไม่พอ","ผมรบกวนขอเอกสารและคลิปการสอนวันนี้ด้วยครับ ถ้าอนุญาตผมจะแบ่งปันให้พนักงานในบริษัทได้เรียนรู้ด้วยจะได้มั้ยครับ","คุณใหญ่ทำหน้าที่ได้ดีมากครับ เนื่องจากวิทยากรบางคน ทักษะการพูดไม่ชำนาญ ดีที่มีคุณใหญ่คอยสรุปให้ครับ อยากให้ช้ากว่านี้ครับ ดีมากที่มีวิดีโอย้อนหลังครับ","อยากให้มีเวลาสัมนาเพิ่ม เนื้อหาน่าสนใจ","ขอสรุป Prompt / Slide Present / ตัวอย่างไฟล์ / VDO ของแต่ละpartด้วยนะคะ","ทุกอย่างดีมากๆ  วิทยากรบรรยายชัดเจน ฟังแล้วไม่ง่วง  มีวิทยากรท่านอื่นช่วยเสริมให้เข้าใจมากยิ่งขึ้น","อยากให้มีการอบรมแบบเจาะจงเรื่อง","เป็นการจัดอบรมที่ดีมากๆเลยค่ะ รู้สึกประทับใจ ทั้งวิทยากรผู้สอน ในแต่ละ topicมากๆ ทุกคนเตรียมข้อมูลตัวอย่างและ พร้อมท์ ให้ทำไปพร้อมๆกันได้จริง และมีความใส่ใจ ในการรอทุกคนทำไปพร้อมกัน การนึกถึงผู้เข้าฟังออนไลน์ วิทยากรดำเนินการคุณใหญ่ หรือ ทีมงาน ที่คอย support ก็ดีมากๆ คอยวางข้อมูล และสื่อการอบรมแต่ละช่วง ตอบคำถาม เป็นการอบรมที่ดีมากจริงๆค่ะ ทำให้อยากมีเวลาเรียน ให้ลึกมากขึ้น เลยค่ะ","พูดไวไปหน่อยค่ะ แต่น่าจะด้วยเนื้อหาเยอะด้วย เสนอให้แบ่งเป็น 2 วันค่ะ","อยากให้ครอบคลุมเนื้อหาได้ตาม Agenda เพราะมีเนื้อหาที่น่าสนใจแต่ไม่ได้ถูกนำมา demo ให้ดู เช่น หัวข้อ AI Desktop Agent","ขอทุกอย่าง&สรุป POWERPOINT ,REDEEM CODE ,LINK ทุกอย่าง ben8138mdrt@yahoo.com, LINE :benind8 UTMOST สนใจ ALL PRODUCT& สัมมนาของบริษัท UTMOST APPRECIATED BENJAWAT TANTIVONGSAKIJ","*ขอคลิปวีดีโอย้อนหลัง พร้อมเนื้อหา เอกสาร ไฟล์ทั้งหมด เพื่อใช้ประกอบการเรียน ทบทวนย้อนหลัง\n(ไม่ได้เข้าร่วมSession ช่วงบ่าย)","นำไปใช้ได้ทุกตัว กิจกรรมดีมาก แต่น่าจะทำไม่ทันทั้งหมดเพราะเวลาจำกัด อาจจะไม่ได้ทำแบบฝึกหัดตัว\nถ้าได้ทำแบบฝึกหัดทุกตัวทัน จะดีมาก\nเป็นประโยชน์มากค่ะ ควรจัดกิจกรรมอย่างนี้อีก","ดีมากครับแต่อยากให้สอนการใช้เครื่องมือใน AI อย่างละเอียดให้หน่อย","เนื้อหาน่าสนใจมากค่ะ  แต่ข้อเสียของ ONLINE คือฟังได้ไม่ต่อเนื่อง เพราะเป็นวันทำงาน และมีงานที่ต้องปฏิบัติ ทำให้การฟังขาดความต่อเนื่อง ข้อดีคือทำให้คนที่อยู่ไกล สามารถฟังได้ระดับหนึ่ง แต่ทำให้ได้รับความรู้ จึงจะขอไฟล์บันทึก ZOOM กลับฟังอีกรอบค่ะ","วิทยากรทุกท่านมีความสามารถแบะสื่อสารให้เข้าใจง่ายคะ","หากมีวีดีโอการสอนเพิ่มเติม หรือ มีการอบรมเปิดเพิ่มเติม กรุณาส่ง yuparat@eminent.co.th","ช่วงหลัง ๆ  การสาธิตเริ่มไปเร็วตามไม่ทัน รบกวนขอคลิปวีดีโอย้อนหลังเพื่อไปดูทบทวนและฝึกทำด้วยคะ รวมถึงขอ เอกสารและ  prompt  ต่าง ๆ ที่เกี่ยวข้องด้วยนะคะ ส่งให้ทางอีเมลล์ (patjit@gmail.com) ได้เลนคะ ขอบพระคุณอีกครั้งคะ ;-D","เวลาน้อยไปหน่อย","เวลาเช้าเกินไป อยากให้ขยับเป็น 9 โมง","1. ชอบที่มีการเตรียมเอกสารสำหรับใช้ในการทำ workshop จริงให้จากส่วนกลาง, เพราะถ้าต่างคนเตรียมมา อาจจะ personalized แต่จะมีปัญหาส่วนบุคคล ซึ่งอาจทำให้ workshop flow ช้าลง\n\n2. อยากให้มีเวลามากขึ้นในแต่ละ workshop แต่ละช่วง เพราะพอทำจริงจะเห็นภาพมากขึ้นมากในการเอาไปประยุกต์ใช้\n***แต่เวลาสั้นไปมากในแต่ละ part เลยอยากให้เพิ่มจำนวนวันที่เทรนครับ เนื่องจาก AI tools & topics ที่นำไป apply ใช้ได้มีหลากหลายมาก","Line Group เต็ม เข้า Join ไม่ได้,   เสียงการบรรยายขาดๆหายๆ, Workshop เข้าไม่ได้"],"product_comments":["ไปทำงานค่ะ","AI Sales Process  ,AI Sales Report ,AI Document Transfer , AI To-Do List, AI Computer Vision ,  AI Sales Flow Management","ออกแบบงาน","VDO ดูย้อนหลังและจัดอบรมแบบนี้เพิ่ม","คิดว่าจะลองใช้ทุกเครื่องมือให้ครบเลยค่ะ วันนี้ได้ไอเดียดีมาก ๆ","ใช้ในการทำงาน วิเคราะห์ข้อมูล","ทดลองทำจริง","นำไปปรับปรุงขั้นตอนการทำงาน และต้องการติดต่อให้มาอบรมให้พนักงานในบริษัทค่ะ","ใช้ได้ครอบคลุม  และ เป็นพื้นฐานในการเร่มใช้งาน","พัฒนาระบบงานองค์กรทั้งระบบ","ใช้เป็นที่ปรึกษาในการทำรายงานต่างๆ","สามารถนำมาใช้ทำวิเคราะห์ข้อมูลยอดขาย, Stock Trend / สามารถครีเอทคอนเทนต์ วิดีโอ ที่น่าสนใจ ด้วยเครื่องมือ AI","AI Sales Report ใช้ในการติดตามผลงานพนักงานและวางแผนงาน","ทำ To do list","ใช้ Focus ยอดขาย ประสานงาน จัดการให้เร็วขึ้น นำไปต่อยอดกับธุรกิจตัวเองได้","อยากให้มีเวลาสัมนาเพิ่ม เนื้อหาน่าสนใจ","เอาไปพัฒนาการจักการระบบหลังบ้านให้ดีขึ้นและการวิเคราะห์คู่แข่ง และวางแฟนการตลาดให้ดีขึ้น","ขอสรุป Prompt / Slide Present / ตัวอย่างไฟล์ / VDO ของแต่ละpartด้วยนะคะ","ai sales flow management","การวิเคราะห์ยอดขาย, วิเคราะห์ข้อมูลการขาย ที่เจาะลึก หรือขั้น advance น่าจะได้ใช้งานในองค์กรจริง","สามารถนำเครื่องมือ AI มาปรับใช้กับองค์กร และส่วนตัวได้","ขอทุกอย่าง&สรุป POWERPOINT ,REDEEM CODE ,LINK ทุกอย่าง ben8138mdrt@yahoo.com, LINE :benind8 UTMOST สนใจ ALL PRODUCT& สัมมนาของบริษัท UTMOST APPRECIATED BENJAWAT TANTIVONGSAKIJ","ขอบคุณทีมงาน วิทยากร ทุกท่านมากมากที่ทำให้มีสัมมนาครั้งนี้ \nรู้เลยว่าทุกท่านเตรียมพร้อมมาอย่างดี \nเป็นประโยชน์มาก แถมมีจัดOnsite ถ้าไม่ติดงานไปแน่นอน ส่วนตัวถ้าเลือกได้ชอบเข้าร่วมแบบOnsiteค่ะ","ได้ความรู้เพิ่มเติมแต่อยากให้สอนการใช้เครื่องมือใน AI แต่ละตัวให้ละเอียดหน่อย","ทุกเครื่องมือสามารถนำไปใช้ได้หมด","อยากเข้าร่วมในการอบรมครั้งต่อไปและอยากได้ใบรับรองการอบรมเพื่อต่อยอดในอนาคตจากทางหอการค้าไทยค่ะ","วิทยากรพูดแนะนำผ่านเร็วๆ ยังไม่รู้จักเครื่องมือแต่ละตัว พร้อมการเข้าถึง ทราบเพียงการนำไปใช้คร่าวๆเท่านั้น อยากให้ลงลึง แนะนำการเข้าถึงและวิธีการใช้เพิ่ม","AI To do list, Computer vision","ตัดแต่งวีดีโอโฆษณา","นำไปต่อยอดออกแบบงานประจำและงานที่จะทำในอนาคต"],"next_topics":["AI วิเคราะห์ข้อมูล Data","วิเคราะห์​หุ้นด้วยAI","AI for Sales","AI สำหรับการพัฒนากระบวนงาน","AI สำหรับการทำงานในการควบคุมสินค้า","AI Chatbot ตอบลูกค้า ทำใบเสนอราคาผ่านระบบไลน์","AI สำหรับงาน HR","AI สำหรับการวิจัย","เช็คคู่แข่ง Meta AI ละเอียด","AI Chatbot ตอบลูกค้า และการฝัง AI ใน Line","Claude cowork","AI สำหรับ HR เชิงลึก","AI Governance","วิเคราะห์ยอดขาย Data","IA สำหรับงานบัญชีและการวิเคราะห์ /การสร้างคลิป+ใส่เสียงเพื่อทำวิดิโอ/ การทำพรีเซน/การให้ IA ทำงานแทน Auto","เทคนิคการ Prompt อย่างมีประสิทธิภาพเพื่อให้ได้ผลลัพธ์ที่ตอบโจทย์ธุรกิจและคนทำงานได้อย่างสมบูรณ์","อนาตค&การใช้AI ALL","อยากให้เจาะเป็นเรื่องให้เอาแบบเอาไปทำได้  พอเนื้อหาเยอะ จะได้เทคนิคน้อย   เน้ยเปฺนtopicเฉพาะไป","AI ทุกวิชาที่นำมาสอนในวันนี้ คือดีหมด แต่เวลาที่จำกัด อาจจะทำแบบฝึกหัดไม่ทันทุกงาน","AI กับอสังหาริมทรัพย์ การออกแบบตกแต่งภายใน","ทุกอย่างให้ทางหน่วยงานหอการค้าจัดสรรน่าจะเหมาะสมที่สุดคะ","การใช้ AI สำหรับการบริหารคลังสินค้า Marketing และ ผลิตสื่อโฆษณา","AI เชิงลึก และ อัพเดท AI ที่ใช้บ่อยที่ทันสมัยขึ้น","การทำ competitor analysis ผ่านการ benchmarking เช่น ราคาสินค้า ผ่านการใช้ AI Tools มาช่วย automation","Basic AI"],"skip_data":[{"name":"1A · Landscape","count":3},{"name":"1B · Business","count":2},{"name":"2 · Prompt+เลขา","count":3},{"name":"3 · Excel","count":4},{"name":"4 · NotebookLM","count":2},{"name":"5 · คอนเทนต์","count":5},{"name":"6 · งานธุรการ","count":11},{"name":"7 · Cowork+GWS","count":18},{"name":"พิเศษ Bloxanaut","count":31},{"name":"พิเศษ HR","count":38}],"organizations":[{"name":"บริษัท เดอเบล จำกัด","count":6},{"name":"บริษัท ไทย อันเป่า ผลิตภัณฑ์กระดาษ จำกัด","count":6},{"name":"บริษัท เค.ที.พี.(ประเทศไทย) จำกัด","count":3},{"name":"SCI Corporation Co., Ltd.","count":3},{"name":"CBRE Thailand","count":3},{"name":"บริษัท เดอเบล จำกัด สำนักงานใหญ่","count":3},{"name":"บริษัท ที.ซี.ฟาร์มาซูติคอล อุตสาหกรรม จำกัด","count":2},{"name":"สำนักงานเลขาธิการสภาการศึกษา","count":2},{"name":"บริษัท ยูนิ จี จำกัด","count":2},{"name":"บริษัท เฟิร์ส เทคโนโลยี่ จำกัด","count":2}],"attendType":{"Onsite":15,"Online":147}};
+
+const C = {
+  navy: '#1B3472', teal: '#2AB5A0', purple: '#6B3FA0', gold: '#F5A623',
+  light: '#E8EEF7', mid: '#94A3B8', red: '#EF4444', green: '#10B981'
+};
+const PALETTE = [C.navy, C.teal, C.purple, C.gold, '#3B82F6', '#EC4899', '#10B981', '#F97316', '#8B5CF6', '#06B6D4', '#84CC16', '#F59E0B'];
+
+// KPI
+document.getElementById('kpi-total').textContent = DATA.kpi.total;
+document.getElementById('kpi-overall').textContent = DATA.kpi.overall_mean.toFixed(2);
+document.getElementById('kpi-overall-sub').textContent = 'ระดับ "มาก – มากที่สุด" (n=' + 161 + ')';
+document.getElementById('kpi-satisfied').textContent = DATA.kpi.satisfied_pct;
+document.getElementById('kpi-followup').textContent = DATA.kpi.followup;
+document.getElementById('kpi-followup-sub').textContent = ((DATA.kpi.followup/DATA.kpi.total)*100).toFixed(1) + '% ของผู้ตอบ';
+document.getElementById('kpi-online').textContent = DATA.kpi.online;
+document.getElementById('kpi-online-sub').textContent = ((DATA.kpi.online/DATA.kpi.total)*100).toFixed(1) + '%';
+document.getElementById('kpi-onsite').textContent = DATA.kpi.onsite;
+document.getElementById('kpi-onsite-sub').textContent = ((DATA.kpi.onsite/DATA.kpi.total)*100).toFixed(1) + '%';
+
+Chart.defaults.font.family = "'Prompt', sans-serif";
+Chart.defaults.color = '#475569';
+Chart.defaults.plugins.legend.labels.boxWidth = 14;
+Chart.defaults.plugins.legend.labels.boxHeight = 14;
+Chart.defaults.plugins.legend.labels.padding = 14;
+
+// Chart 1: Overall distribution
+const dist = DATA.rate_dist;
+const distLabels = ['1 ★ น้อยที่สุด', '2 ★ น้อย', '3 ★ ปานกลาง', '4 ★ มาก', '5 ★ มากที่สุด'];
+const distData = [dist[1]||0, dist[2]||0, dist[3]||0, dist[4]||0, dist[5]||0];
+const distColors = ['#EF4444', '#F59E0B', '#EAB308', C.teal, C.navy];
+new Chart(document.getElementById('chartOverallDist'), {
+  type: 'bar',
+  data: { labels: distLabels, datasets: [{ data: distData, backgroundColor: distColors, borderRadius: 6 }] },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y + ' คน (' + ((c.parsed.y/DATA.kpi.total)*100).toFixed(1) + '%)' } } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 20 } } }
+  }
+});
+
+// Chart 2: AttendType
+new Chart(document.getElementById('chartAttend'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Online', 'Onsite'],
+    datasets: [{ data: [DATA.attendType.Online, DATA.attendType.Onsite], backgroundColor: [C.navy, C.gold], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '62%',
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed + ' คน (' + ((c.parsed/DATA.kpi.total)*100).toFixed(1) + '%)' } }
+    }
+  }
+});
+
+// Chart 3: Duration
+const durOrder = ['ครึ่งวัน', '1 วัน', '2 วัน', 'หลายครั้ง สั้น ๆ', 'อื่น ๆ', 'ไม่ระบุ'];
+const durSorted = durOrder.map(n => DATA.nextDuration.find(d => d.name === n)).filter(Boolean);
+new Chart(document.getElementById('chartDuration'), {
+  type: 'pie',
+  data: {
+    labels: durSorted.map(d => d.name),
+    datasets: [{ data: durSorted.map(d => d.count), backgroundColor: PALETTE, borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 10, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed + ' คน' } }
+    }
+  }
+});
+
+// Chart 4: Modules
+const modSorted = [...DATA.modules].sort((a,b) => b.mean - a.mean);
+new Chart(document.getElementById('chartModules'), {
+  type: 'bar',
+  data: {
+    labels: modSorted.map(m => m.name),
+    datasets: [{
+      data: modSorted.map(m => m.mean),
+      backgroundColor: modSorted.map(m => m.mean >= 4.5 ? C.navy : (m.mean >= 4.3 ? C.teal : C.gold)),
+      borderRadius: 6,
+      barThickness: 22
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: c => {
+            const m = modSorted[c.dataIndex];
+            return 'คะแนน ' + m.mean.toFixed(2) + ' / 5  (จาก ' + m.count + ' คน)';
+          }
+        }
+      }
+    },
+    scales: {
+      x: { min: 4.0, max: 5.0, ticks: { stepSize: 0.1 } },
+      y: { ticks: { font: { size: 12 } } }
+    }
+  }
+});
+
+// Module table
+const tbl = document.getElementById('moduleTable');
+const maxScore = Math.max(...modSorted.map(m => m.mean));
+const minScore = Math.min(...modSorted.map(m => m.mean));
+tbl.innerHTML = '<thead><tr><th>ช่วง / หัวข้อ</th><th>คะแนน</th><th>n</th></tr></thead><tbody>' +
+  modSorted.map(m => {
+    let cls = '';
+    if (m.mean === maxScore) cls = 'top';
+    else if (m.mean < 4.3) cls = 'warn';
+    return '<tr><td>' + m.name + '</td><td><span class="score-pill ' + cls + '">' + m.mean.toFixed(2) + '</span></td><td>' + m.count + '</td></tr>';
+  }).join('') + '</tbody>';
+
+// Chart 5: Products (10 items, sorted)
+const prodSorted = [...DATA.products].sort((a,b) => b.mean - a.mean);
+new Chart(document.getElementById('chartProducts'), {
+  type: 'bar',
+  data: {
+    labels: prodSorted.map(p => p.name),
+    datasets: [{
+      label: 'คะแนนความสนใจเฉลี่ย',
+      data: prodSorted.map(p => p.mean),
+      backgroundColor: prodSorted.map((_, i) => i < 3 ? C.navy : C.teal),
+      borderRadius: 6
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => 'คะแนน ' + c.parsed.x.toFixed(2) + ' / 5 (n=' + prodSorted[c.dataIndex].count + ')' } }
+    },
+    scales: { x: { min: 4.0, max: 5.0, ticks: { stepSize: 0.1 } } }
+  }
+});
+
+// Bar lists helper
+function renderBarList(elId, items) {
+  const max = Math.max(...items.map(i => i.count));
+  const html = items.map(item => {
+    const pct = (item.count / max * 100).toFixed(0);
+    return '<div class="bar-item">' +
+      '<div class="name">' + escapeHtml(item.name) + '</div>' +
+      '<div class="bar-bg"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="count">' + item.count + '</div>' +
+      '</div>';
+  }).join('');
+  document.getElementById(elId).innerHTML = html;
+}
+renderBarList('trickList', DATA.trickFavs);
+renderBarList('applyList', DATA.applyTopics.slice(0, 12));
+renderBarList('interestList', DATA.interest);
+
+// Chart Hands-on
+new Chart(document.getElementById('chartHandsOn'), {
+  type: 'doughnut',
+  data: {
+    labels: DATA.nextHandsOn.map(d => d.name),
+    datasets: [{ data: DATA.nextHandsOn.map(d => d.count), backgroundColor: PALETTE, borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '55%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 8, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed + ' คน' } }
+    }
+  }
+});
+
+// Chart Venue (top 8)
+const venTop = DATA.nextVenue.slice(0, 8);
+new Chart(document.getElementById('chartVenue'), {
+  type: 'bar',
+  data: {
+    labels: venTop.map(d => d.name),
+    datasets: [{ data: venTop.map(d => d.count), backgroundColor: C.purple, borderRadius: 6 }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.x + ' คน' } } },
+    scales: { x: { beginAtZero: true } }
+  }
+});
+
+// Chart Contact
+new Chart(document.getElementById('chartContact'), {
+  type: 'doughnut',
+  data: {
+    labels: DATA.contactCh.map(d => d.name),
+    datasets: [{ data: DATA.contactCh.map(d => d.count), backgroundColor: PALETTE, borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '55%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 8, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed + ' คน' } }
+    }
+  }
+});
+
+// Comments
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function renderComments(elId, items, warnFn) {
+  const html = items.map(c => {
+    const cls = (warnFn && warnFn(c)) ? 'warn' : '';
+    return '<div class="comment-item ' + cls + '">' + escapeHtml(c) + '</div>';
+  }).join('');
+  document.getElementById(elId).innerHTML = html || '<div class="comment-item">ไม่มีคอมเมนต์</div>';
+}
+const isCriticalComment = (c) => /เวลา|น้อย|ไม่พอ|รวบรัด|ปรับปรุง|แก้ไข|เร็ว|ขอ|อยาก/i.test(c);
+renderComments('overallCommentsList', DATA.overall_comments, isCriticalComment);
+renderComments('productCommentsList', DATA.product_comments);
+renderComments('nextTopicsList', DATA.next_topics);
+
+// Insights
+const topModule = modSorted[0];
+const lowModule = modSorted[modSorted.length - 1];
+const topTrick = DATA.trickFavs[0];
+const topApply = DATA.applyTopics[0];
+const topInterest = DATA.interest[0];
+const topProd = prodSorted[0];
+const lowProd = prodSorted[prodSorted.length - 1];
+const topVenue = DATA.nextVenue[0];
+const topDuration = [...DATA.nextDuration].sort((a,b) => b.count - a.count)[0];
+
+// Find specific interest counts
+const findInt = (name) => {
+  const item = DATA.interest.find(i => i.name.includes(name));
+  return item ? item.count : 0;
+};
+
+document.getElementById('insightsBox').innerHTML =
+  '<div class="highlight-box">' +
+    '<div class="title">🌟 จุดแข็งของงาน</div>' +
+    '<div class="text">' +
+      '• คะแนนภาพรวม <strong>' + DATA.kpi.overall_mean.toFixed(2) + ' / 5</strong> โดย <strong>' + DATA.kpi.satisfied_pct + '%</strong> ให้คะแนน 4–5 ดาว<br>' +
+      '• ช่วงที่ได้คะแนนสูงสุดคือ <strong>"' + topModule.name + '"</strong> (' + topModule.mean.toFixed(2) + ' / 5)<br>' +
+      '• TrickShot ที่ผู้เข้าร่วมประทับใจที่สุด: <strong>' + topTrick.name + '</strong> (' + topTrick.count + ' โหวต)<br>' +
+      '• AI Tool ในช่วง 1B ที่สนใจสูงสุด: <strong>' + topProd.name + '</strong> (' + topProd.mean.toFixed(2) + ' / 5)<br>' +
+      '• หัวข้อที่ผู้เข้าร่วมจะนำไปใช้มากที่สุด: <strong>"' + topApply.name + '"</strong> (' + topApply.count + ' คน)' +
+    '</div>' +
+  '</div>' +
+  '<div class="highlight-box green">' +
+    '<div class="title">🎯 โอกาสทางธุรกิจ Follow-up</div>' +
+    '<div class="text">' +
+      '• <strong>' + DATA.kpi.followup + '</strong> คน (' + ((DATA.kpi.followup/DATA.kpi.total)*100).toFixed(1) + '%) ระบุว่าสนใจติดตามต่อ<br>' +
+      '• บริการที่ผู้เข้าร่วมสนใจมากที่สุดคือ <strong>"' + topInterest.name + '"</strong> (' + topInterest.count + ' คน)<br>' +
+      '• กลุ่มที่ควรติดตามเป็นอันดับแรก:<br>' +
+      '&nbsp;&nbsp;– หลักสูตร AI In-house: <strong>' + findInt('In-house') + '</strong> คน<br>' +
+      '&nbsp;&nbsp;– AI Audit + Roadmap: <strong>' + findInt('Audit') + '</strong> คน<br>' +
+      '&nbsp;&nbsp;– พัฒนา AI Product: <strong>' + findInt('Product') + '</strong> คน<br>' +
+      '• ช่องทางติดต่อยอดนิยม: <strong>อีเมล</strong> เป็นช่องทางหลัก' +
+    '</div>' +
+  '</div>' +
+  '<div class="highlight-box purple">' +
+    '<div class="title">💡 ข้อเสนอแนะปรับปรุง</div>' +
+    '<div class="text">' +
+      '• ช่วงที่ได้คะแนนต่ำสุด: <strong>"' + lowModule.name + '"</strong> (' + lowModule.mean.toFixed(2) + ' / 5) — ควรทบทวนเนื้อหา / วิธีนำเสนอ<br>' +
+      '• AI Tool ที่ได้คะแนนต่ำสุดในช่วง 1B: <strong>' + lowProd.name + '</strong> (' + lowProd.mean.toFixed(2) + ' / 5)<br>' +
+      '• ข้อเสนอแนะที่พบบ่อยจากคอมเมนต์: <strong>เวลาน้อยเกินไป</strong>, อยากได้สไลด์/วิดีโอย้อนหลัง, อยากให้แยกอบรมแต่ละหัวข้อให้ลึกขึ้น<br>' +
+      '• รูปแบบที่นิยมที่สุดสำหรับครั้งถัดไป: <strong>' + topDuration.name + '</strong> (' + topDuration.count + ' คน) ที่ <strong>' + topVenue.name + '</strong>' +
+    '</div>' +
+  '</div>';
+</script>
+</body>
+</html>
